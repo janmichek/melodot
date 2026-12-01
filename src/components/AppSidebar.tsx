@@ -22,7 +22,7 @@ import {Link, useLocation} from "react-router-dom"
 import {Spinner} from "@/components/ui/spinner"
 import {Logo} from "@/components/ui/logo"
 import {donateConfig} from "@/generated"
-import {polkadotTestnet} from "@/wagmi-config"
+import {getFaucetUrl, polkadotTestnet} from "@/wagmi-config"
 
 export function AppSidebar() {
   const {
@@ -157,7 +157,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               asChild>
               <a
-                href={polkadotTestnet.faucetUrl}
+                href={getFaucetUrl(address)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex w-full items-center gap-2">

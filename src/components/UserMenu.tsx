@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react"
 import {useNavigate} from "react-router-dom"
 import {useBalance} from "wagmi"
-import {CURRENCY_SYMBOL, formatAddress, formatPasBalance, polkadotTestnet} from "@/wagmi-config"
+import {CURRENCY_SYMBOL, formatAddress, formatPasBalance, getFaucetUrl, polkadotTestnet} from "@/wagmi-config"
 import {useWeb3AuthContext} from "@/hooks/useWeb3AuthContext"
 import {Spinner} from "@/components/ui/spinner"
 import Jazzicon from "@metamask/jazzicon"
@@ -18,15 +18,20 @@ export function UserMenu() {
   const jazzRef = useRef<HTMLDivElement>(null)
   const [isCopied, setIsCopied] = useState(false)
 
-  const {data: balance, isLoading: balanceLoading} = useBalance({
+  const {data: balance, isLoading: balanceLoading, isError: balanceError} = useBalance({
     address: address,
     chainId: polkadotTestnet.id,
+    query: {
+      enabled: !!address,
+    },
   })
 
   const formattedBalance =
-    balance && balance.value
+    balance !== undefined
       ? `${formatPasBalance(balance.value)} ${CURRENCY_SYMBOL}`
-      : `0 ${CURRENCY_SYMBOL}`
+      : balanceError
+        ? `— ${CURRENCY_SYMBOL}`
+        : `0.00 ${CURRENCY_SYMBOL}`
 
   const handleCopyAddress = async (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -85,7 +90,7 @@ export function UserMenu() {
           )}
           {isCopied ? "Copied" : "Copy Address"}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => window.open(polkadotTestnet.faucetUrl, '_blank')}>
+        <DropdownMenuItem onClick={() => window.open(getFaucetUrl(address), '_blank')}>
           <ExternalLink className="mr-2 h-4 w-4"/>
           Faucet
         </DropdownMenuItem>

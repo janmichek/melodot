@@ -90,9 +90,9 @@ shaz/
 
 **Network Details:**
 - Chain ID: `420420417` (0x190f1b41)
-- RPC: `https://services.polkadothub-rpc.com/testnet`
+- RPC: `https://eth-rpc-testnet.polkadot.io`
 - Explorer: `https://blockscout-testnet.polkadot.io`
-- Faucet: `https://faucet.polkadot.io/`
+- Faucet: `https://faucet.polkadot.io/paseo?parachain=1000`
 - Currency: PAS
 
 **Hardhat Configuration:**
@@ -110,7 +110,7 @@ const config: HardhatUserConfig = {
   networks: {
     passetHub: {
       polkavm: true, // REQUIRED for Polkadot
-      url: "https://services.polkadothub-rpc.com/testnet",
+      url: "https://eth-rpc-testnet.polkadot.io",
       accounts: [process.env.PRIVATE_KEY],
     },
   },
@@ -153,7 +153,7 @@ PRIVATE_KEY=your_private_key_without_0x_prefix
 ```
 
 ### Get Testnet Tokens
-1. Visit [Polkadot Faucet](https://faucet.polkadot.io/)
+1. Visit [Polkadot Faucet](https://faucet.polkadot.io/paseo?parachain=1000)
 2. Enter your wallet address
 3. Receive PAS tokens for testing
 
@@ -591,7 +591,7 @@ bun run generate
 ### Key URLs
 - Local dev: `http://localhost:5173`
 - Block explorer: `https://blockscout-testnet.polkadot.io`
-- Faucet: `https://faucet.polkadot.io/`
+- Faucet: `https://faucet.polkadot.io/paseo?parachain=1000`
 - Web3Auth dashboard: `https://dashboard.web3auth.io`
 
 ### Package Manager: Bun

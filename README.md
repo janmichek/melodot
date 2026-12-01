@@ -84,7 +84,7 @@ bun run deploy-contract  # Deploy to Paseo + generate types
 - Location: `contracts/contracts/Donate.sol`
 - Network: Paseo Asset Hub testnet
   - Chain ID: `420420417` (0x190f1b41)
-  - RPC: `https://services.polkadothub-rpc.com/testnet`
+  - RPC: `https://eth-rpc-testnet.polkadot.io`
   - Explorer: `https://blockscout-testnet.polkadot.io`
   - Currency: PAS
 

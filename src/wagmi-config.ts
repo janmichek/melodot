@@ -1,9 +1,12 @@
 import {createConfig, http} from "wagmi"
 import {mainnet} from "wagmi/chains"
 
+// Hex must match the Web3Auth project chain id so this RPC replaces the stale one.
+export const POLKADOT_HUB_CHAIN_ID_HEX = "0x190F1B41"
+
 export const polkadotTestnet = {
   id: 420420417,
-  name: "Passet Hub",
+  name: "Polkadot Hub TestNet",
   nativeCurrency: {
     name: "PAS",
     symbol: "PAS",
@@ -11,7 +14,7 @@ export const polkadotTestnet = {
   },
   rpcUrls: {
     default: {
-      http: ["https://services.polkadothub-rpc.com/testnet"],
+      http: ["https://eth-rpc-testnet.polkadot.io"],
     },
   },
   blockExplorers: {
@@ -20,8 +23,16 @@ export const polkadotTestnet = {
       url: "https://blockscout-testnet.polkadot.io",
     },
   },
-  faucetUrl: "https://faucet.polkadot.io/",
+  // Asset Hub (parachain 1000). Relay chain id 0 does not fund this EVM balance.
+  faucetUrl: "https://faucet.polkadot.io/paseo?parachain=1000",
 } as const
+
+export const getFaucetUrl = (address?: string) => {
+  if (!address) return polkadotTestnet.faucetUrl
+  const url = new URL(polkadotTestnet.faucetUrl)
+  url.searchParams.set("address", address)
+  return url.toString()
+}
 
 export const wagmiConfig = createConfig({
   chains: [polkadotTestnet, mainnet],
