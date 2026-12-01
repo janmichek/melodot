@@ -1,5 +1,5 @@
 import * as React from "react"
-import {clsx} from "clsx"
+import {cn} from "@/shared/lib/utils"
 
 const Card = React.forwardRef<
   HTMLDivElement,
@@ -7,8 +7,8 @@ const Card = React.forwardRef<
 >(({className, ...props}, ref) => (
   <div
     ref={ref}
-    className={clsx(
-      "rounded-none border border-border/80 bg-card/70 text-card-foreground shadow-none",
+    className={cn(
+      "rounded-lg border border-primary/20 bg-card text-card-foreground dark:border-primary/25",
       className
     )}
     {...props}/>
@@ -21,7 +21,7 @@ const CardHeader = React.forwardRef<
 >(({className, ...props}, ref) => (
   <div
     ref={ref}
-    className={clsx("flex flex-col space-y-1.5 p-6", className)}
+    className={cn("flex flex-col space-y-1.5 p-6", className)}
     {...props}/>
 ))
 CardHeader.displayName = "CardHeader"
@@ -32,7 +32,7 @@ const CardTitle = React.forwardRef<
 >(({className, ...props}, ref) => (
   <div
     ref={ref}
-    className={clsx(
+    className={cn(
       "text-2xl font-semibold leading-none tracking-tight",
       className
     )}
@@ -46,7 +46,7 @@ const CardDescription = React.forwardRef<
 >(({className, ...props}, ref) => (
   <div
     ref={ref}
-    className={clsx("text-sm text-muted-foreground", className)}
+    className={cn("text-sm text-muted-foreground", className)}
     {...props}/>
 ))
 CardDescription.displayName = "CardDescription"
@@ -55,7 +55,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({className, ...props}, ref) => (
-  <div ref={ref} className={clsx("p-6 pt-0", className)} {...props} />
+  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
 ))
 CardContent.displayName = "CardContent"
 
@@ -65,7 +65,7 @@ const CardFooter = React.forwardRef<
 >(({className, ...props}, ref) => (
   <div
     ref={ref}
-    className={clsx("flex items-center p-6 pt-0", className)}
+    className={cn("flex items-center p-6 pt-0", className)}
     {...props}/>
 ))
 CardFooter.displayName = "CardFooter"

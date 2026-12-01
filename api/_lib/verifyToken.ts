@@ -21,7 +21,9 @@ export function createChallenge(payload: ChallengePayload, secret: string): stri
 }
 
 export function readChallenge(token: string, secret: string): ChallengePayload | null {
-  const [body, signature] = token.split('.')
+  const parts = token.split('.')
+  if (parts.length !== 2) {return null}
+  const [body, signature] = parts
   if (!body || !signature) {return null}
 
   const expected = sign(body, secret)

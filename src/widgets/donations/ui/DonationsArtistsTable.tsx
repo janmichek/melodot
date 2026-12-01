@@ -52,6 +52,7 @@ export function DonationsArtistsTable({
 
   // Fetch claim status for all artists
   useEffect(() => {
+    let cancelled = false
     const fetchClaimStatus = async () => {
       if (!publicClient || !isConfiguredAddress(contractAddress) || artistIds.length === 0) {
         return
@@ -69,6 +70,7 @@ export function DonationsArtistsTable({
         )
 
         const results = await Promise.all(claimStatusPromises)
+        if (cancelled) {return}
         const statusMap: Record<string, boolean> = {}
 
         artistIds.forEach((artistId, index) => {
@@ -78,13 +80,18 @@ export function DonationsArtistsTable({
 
         setArtistClaimStatus(statusMap)
       } catch (error) {
-        console.error("Error fetching artist claim status:", error)
+        if (!cancelled) {
+          console.error("Error fetching artist claim status:", error)
+        }
       } finally {
-        setIsLoadingClaimStatus(false)
+        if (!cancelled) {
+          setIsLoadingClaimStatus(false)
+        }
       }
     }
 
     fetchClaimStatus()
+    return () => {cancelled = true}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publicClient, contractAddress, artistIdsKey])
 
@@ -93,7 +100,7 @@ export function DonationsArtistsTable({
   }
 
   return (
-    <div className="border border-border/70 bg-transparent p-0">
+    <div className="rounded-lg border border-border/40 bg-muted/10 p-4">
       <Table>
         <TableHeader>
           <TableRow>

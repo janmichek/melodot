@@ -6,15 +6,15 @@ const containerStyles: Record<
   NonNullable<BalanceLabelProps["size"]>,
   string
 > = {
-  small: "gap-1 text-xs",
-  medium: "gap-1.5 text-sm",
-  large: "gap-2 text-base",
+  small: "gap-1 p-2 text-xs",
+  medium: "gap-2 p-3 text-sm",
+  large: "gap-3 p-4 text-base",
 }
 
 const amountStyles: Record<NonNullable<BalanceLabelProps["size"]>, string> = {
-  small: "font-display text-lg",
-  medium: "font-display text-2xl",
-  large: "font-display text-4xl",
+  small: "text-sm",
+  medium: "text-lg",
+  large: "text-2xl",
 }
 
 const skeletonStyles: Record<NonNullable<BalanceLabelProps["size"]>, string> =
@@ -38,7 +38,7 @@ export function BalanceLabel({
   return (
     <div
       className={clsx(
-        "flex flex-col text-card-foreground",
+        "flex flex-col rounded-md bg-card/40 text-card-foreground backdrop-blur",
         containerStyles[size],
         className
       )}>
@@ -59,7 +59,7 @@ export function BalanceLabel({
           <>
             <span
               className={clsx(
-                "font-medium text-foreground tabular-nums",
+                "font-semibold text-foreground tabular-nums",
                 amountStyles[size]
               )}>
               {formattedBalance}
@@ -75,4 +75,3 @@ export function BalanceLabel({
     </div>
   )
 }
-

@@ -5,6 +5,7 @@ import {BalanceLabel} from "@/shared/ui/balance-label"
 import {TxNotification} from "@/shared/ui/tx-notification"
 import type {Abi} from "viem"
 import {Button} from "@/shared/ui/button"
+import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/shared/ui/card"
 import type {OwnerWithdrawFormProps} from "@types"
 import {useQueryClient} from "@tanstack/react-query"
 import {useWeb3AuthContext} from "@/entities/contract"
@@ -42,6 +43,7 @@ export function OwnerWithdrawForm({
   const {
     isLoading: isSettleConfirming,
     isSuccess: isSettleConfirmed,
+    error: settleConfirmError,
   } = useWaitForTransactionReceipt({hash: settleHash})
 
   const {
@@ -54,9 +56,10 @@ export function OwnerWithdrawForm({
   const {
     isLoading: isWithdrawConfirming,
     isSuccess: isConfirmed,
+    error: withdrawConfirmError,
   } = useWaitForTransactionReceipt({hash: withdrawHash})
 
-  const writeError = settleWriteError || withdrawWriteError
+  const writeError = settleWriteError || withdrawWriteError || settleConfirmError || withdrawConfirmError
   const hash = withdrawHash ?? settleHash
   const isBusy = isSettling || isSettleConfirming || isWithdrawing || isWithdrawConfirming
 
@@ -114,17 +117,20 @@ export function OwnerWithdrawForm({
   }
 
   return (
-    <div className="paper-card p-6 sm:p-8">
-      <p className="eyebrow text-acid">Owner payout</p>
-      <h2 className="mt-2 font-display text-4xl">Platform fees</h2>
-      <p className="mt-2 text-sm text-muted-foreground">1% of every donation, settled in PAS.</p>
-      <div className="mt-6 space-y-5">
+    <Card className="space-y-4">
+      <CardHeader className="pb-2">
+        <CardTitle className="flex items-center gap-2 text-xl">
+          Platform Fee Withdrawal
+        </CardTitle>
+        <CardDescription>1% fee from all donations</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
         <div className="space-y-1">
           <span className="text-sm font-medium text-muted-foreground">
             Available Balance
           </span>
           <BalanceLabel
-            balance={platformFeeBalance}
+            balance={availableBalance}
             showSymbol={true}
             size="medium"/>
         </div>
@@ -136,8 +142,8 @@ export function OwnerWithdrawForm({
             {ownerAddress}
           </div>
         </div>
-      </div>
-      <div className="mt-6 flex flex-col gap-4 border-t border-border/70 pt-5">
+      </CardContent>
+      <CardFooter className="flex flex-col gap-4">
         {!isBusy && !isConfirmed && (
           <Button
             onClick={settleThenWithdraw}
@@ -157,7 +163,7 @@ export function OwnerWithdrawForm({
           processingMessage="Please wait, Processing withdrawal..."
           errorMessage="❌ Withdrawal failed"
           autoHideSuccess={false}/>
-      </div>
-    </div>
+      </CardFooter>
+    </Card>
   )
 }

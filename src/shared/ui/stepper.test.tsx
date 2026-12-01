@@ -14,6 +14,6 @@ describe('Stepper', () => {
     )
     expect(screen.getByRole('heading', {name: 'Identify'})).toBeInTheDocument()
     expect(screen.getByText('Claim form')).toBeInTheDocument()
-    expect(screen.getByText('In progress')).toBeInTheDocument()
+    expect(screen.getByText('2')).toBeInTheDocument()
   })
 })

@@ -27,9 +27,8 @@ export function About() {
         </p>
       </div>
 
-      <div className="mt-12 border-t border-border/70 pt-8">
-        <span className="page-heading__eyebrow">How to use</span>
-        <h2 className="mt-2 font-display text-4xl leading-none tracking-[-0.03em]">
+      <div className="mt-8 space-y-2">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           How to use Donalyze
         </h2>
       </div>

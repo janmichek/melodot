@@ -66,12 +66,21 @@ function isAllowedOrigin(origin: string): boolean {
 
 const UPSTREAM_TIMEOUT_MS = 15_000
 const MAX_BODY_BYTES = 1_000_000
+const MAX_BATCH_SIZE = 100
+
+function parseJsonOrBadRequest(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw Object.assign(new Error('Invalid JSON body'), {status: 400})
+  }
+}
 
 async function readJsonBody(req: VercelRequest): Promise<unknown> {
   const parsed = (req as {body?: unknown}).body
   if (parsed !== undefined && parsed !== null) {
     // Vercel pre-parses JSON bodies when Content-Type is application/json.
-    const value = typeof parsed === 'string' ? JSON.parse(parsed) : parsed
+    const value = typeof parsed === 'string' ? parseJsonOrBadRequest(parsed) : parsed
     if (Buffer.byteLength(JSON.stringify(value)) > MAX_BODY_BYTES) {
       throw Object.assign(new Error('Request body too large'), {status: 413})
     }
@@ -89,7 +98,7 @@ async function readJsonBody(req: VercelRequest): Promise<unknown> {
     chunks.push(buf)
   }
   const text = Buffer.concat(chunks).toString('utf8')
-  return text ? JSON.parse(text) : undefined
+  return text ? parseJsonOrBadRequest(text) : undefined
 }
 
 function getMethods(body: unknown): string[] {
@@ -136,6 +145,9 @@ export default async function handler(
 
   try {
     const body = await readJsonBody(req)
+    if (Array.isArray(body) && body.length > MAX_BATCH_SIZE) {
+      return res.status(400).json({error: `Batch size exceeds limit of ${MAX_BATCH_SIZE}`})
+    }
     const methods = getMethods(body)
     if (methods.length === 0 || methods.some((m) => !ALLOWED_METHODS.has(m))) {
       return res.status(403).json({error: 'Method not allowed through RPC proxy'})
@@ -171,13 +183,16 @@ export default async function handler(
       }
     }
 
-    return res.status(502).json({error: `All RPC upstreams unreachable. Last error: ${lastError}`})
+    console.error(`All RPC upstreams unreachable. Last error: ${lastError}`)
+    return res.status(502).json({error: 'All RPC upstreams unreachable.'})
   } catch (error) {
     const status = (error && typeof error === 'object' && 'status' in error)
       ? Number((error as {status: unknown}).status) || 500
       : 500
-    return res.status(status).json({
-      error: `RPC proxy failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-    })
+    const message = status < 500 && error instanceof Error ? error.message : 'RPC proxy failed'
+    if (status >= 500) {
+      console.error('RPC proxy failed:', error)
+    }
+    return res.status(status).json({error: message})
   }
 }

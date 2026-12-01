@@ -48,6 +48,13 @@ export function rateLimit(req: VercelRequest, res: VercelResponse, options: Rate
     for (const [key, bucket] of buckets) {
       if (now >= bucket.resetAt) {buckets.delete(key)}
     }
+    // If all buckets are still active (e.g. IP-spoofing flood), evict the oldest
+    // entries so memory and per-request cleanup stay bounded.
+    while (buckets.size > MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value
+      if (oldestKey === undefined) {break}
+      buckets.delete(oldestKey)
+    }
   }
 
   const bucket = buckets.get(bucketKey)

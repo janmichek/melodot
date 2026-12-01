@@ -1,6 +1,7 @@
 import {BalanceLabel} from "@/shared/ui/balance-label"
 import type {ArtistCardProps} from "@types"
 import {Spinner} from "@/shared/ui/spinner"
+import {Card, CardContent} from "@/shared/ui/card"
 
 export function ArtistCard({
   artistBalance,
@@ -8,41 +9,47 @@ export function ArtistCard({
   artistData,
   isLoadingArtist = false,
 }: ArtistCardProps) {
+  const statusBadgeClasses = isArtistClaimed
+    ? "rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-500"
+    : "rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400"
+
   const artistImage = artistData?.images?.[0]?.url
   const artistName = artistData?.name
 
   return (
-    <div className="paper-card flex items-center gap-4 p-4">
-      {isLoadingArtist ? (
-        <Spinner />
-      ) : (
-        <>
-          {artistImage ? (
-            <img
-              src={artistImage}
-              alt={artistName ?? "Artist"}
-              className="h-16 w-16 rounded-full object-cover grayscale"/>
-          ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-border/70 font-display text-2xl text-muted-foreground">
-              ♪
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-2xl leading-none">{artistName}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <BalanceLabel balance={artistBalance} showSymbol={true} size="small" />
-              <span
-                className={
-                  isArtistClaimed
-                    ? "text-[10px] font-semibold uppercase tracking-[0.16em] text-acid"
-                    : "text-[10px] font-semibold uppercase tracking-[0.16em] text-coral"
-                }>
-                {isArtistClaimed ? "Claimed" : "Available to claim"}
-              </span>
+    <Card>
+      <CardContent className="pt-5">
+        {isLoadingArtist ? (
+          <Spinner />
+        ) : (
+          <div className="flex items-center gap-3">
+            {artistImage ? (
+              <img
+                src={artistImage}
+                alt={artistName ?? "Artist"}
+                className="h-16 w-16 rounded-full object-cover"/>
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-border/60 text-2xl text-muted-foreground">
+                ♪
+              </div>
+            )}
+            <div className="flex-1 space-y-1">
+              <h4 className="text-base font-semibold text-foreground">
+                {artistName}
+              </h4>
+              <div className="flex items-center gap-2">
+                <BalanceLabel
+                  balance={artistBalance}
+                  showSymbol={true}
+                  size="small"/>
+                <span className={statusBadgeClasses}>
+                  {isArtistClaimed ? "✓ Claimed" : "○ Available to Claim"}
+                </span>
+              </div>
             </div>
           </div>
-        </>
-      )}
-    </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }

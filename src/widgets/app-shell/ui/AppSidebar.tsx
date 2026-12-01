@@ -4,6 +4,7 @@ import type {Abi} from "viem"
 import {useWeb3AuthContext} from "@/entities/contract"
 import {UserMenu} from "./UserMenu"
 import {Button} from "@/shared/ui/button"
+import {ModeToggle} from "@/shared/ui/mode-toggle"
 import {Separator} from "@/shared/ui/separator"
 import {
   Sidebar,
@@ -11,23 +12,16 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarHeader,
-  SidebarMenuItem,
+  SidebarMenu,
   SidebarMenuButton,
+  SidebarMenuItem,
   useSidebar,
 } from "@/shared/ui/sidebar"
-import {ChartBarIcon, Coins, ExternalLink, Info, List, Mic, Wallet} from "lucide-react"
+import {BarChart3, Coins, ExternalLink, Info, Mic, Wallet} from "lucide-react"
 import {Link, useLocation} from "react-router-dom"
 import {Spinner} from "@/shared/ui/spinner"
 import {Logo} from "@/shared/ui/logo"
 import {donateConfig, passetHub} from "@/shared/config"
-
-const NAV = [
-  {title: "Discover", url: "/", icon: Mic},
-  {title: "Donations", url: "/donations", icon: List},
-  {title: "Claim", url: "/claim", icon: Coins},
-  {title: "Statistics", url: "/statistics", icon: ChartBarIcon},
-  {title: "About", url: "/about", icon: Info},
-] as const
 
 export function AppSidebar() {
   const {
@@ -43,8 +37,9 @@ export function AppSidebar() {
   const location = useLocation()
   const {setOpenMobile} = useSidebar()
 
+  // Check balance for zero balance detection
   const {data: balance, isLoading: balanceLoading} = useBalance({
-    address,
+    address: address,
     chainId: passetHub.id,
     query: {
       enabled: isConnected && !!address,
@@ -53,6 +48,7 @@ export function AppSidebar() {
 
   const hasZeroBalance = !balanceLoading && balance && balance.value === 0n
 
+  // Check if connected user is the contract owner
   const {data: ownerAddress} = useReadContract({
     address: contractAddress as `0x${string}` | undefined,
     abi: donateConfig.abi as Abi,
@@ -72,28 +68,70 @@ export function AppSidebar() {
     setOpenMobile(false)
   }, [location.pathname, setOpenMobile])
 
-  const menuItems = useMemo(
-    () =>
-      isOwner
-        ? [...NAV, {title: "Owner", url: "/owner", icon: Wallet}]
-        : NAV,
-    [isOwner],
-  )
+  const menuItems = useMemo(() => {
+    const baseItems = [
+      {
+        title: "Discover",
+        url: "/",
+        icon: Mic,
+      },
+      {
+        title: "Donations",
+        url: "/donations",
+        icon: Coins,
+      },
+      {
+        title: "Claim",
+        url: "/claim",
+        icon: Wallet,
+      },
+      {
+        title: "Statistics",
+        url: "/statistics",
+        icon: BarChart3,
+      },
+      {
+        title: "About",
+        url: "/about",
+        icon: Info,
+      },
+    ]
+
+    if (isOwner) {
+      baseItems.push({
+        title: "Owner",
+        url: "/owner",
+        icon: Wallet,
+      })
+    }
+
+    return baseItems
+  }, [isOwner])
 
   return (
-    <Sidebar side="right" collapsible="offcanvas" className="site-index border-l border-border/60">
-      <SidebarHeader className="site-index__header px-4 py-5">
-        <Link to="/" className="brand-lockup">
-          <Logo size="md" className="brand-lockup__mark" />
-          <span className="brand-lockup__word">Donalyze</span>
-        </Link>
+    <Sidebar side="right" collapsible="offcanvas" className="border-l border-border/60">
+      <SidebarHeader className="border-b border-border/60">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              className="h-11 px-2 hover:bg-transparent">
+              <Link to="/" className="flex items-center gap-3">
+                <Logo size="xl" className="!h-9 !w-9 text-sidebar-foreground" />
+                <span className="text-xl font-semibold">
+                  Donalyze
+                </span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="gap-0 px-4">
-        <SidebarGroup className="py-4">
+      <SidebarContent className="gap-0">
+        <SidebarGroup>
           <SidebarMenuItem>
             {isConnected && address && !disconnecting ? (
-              <UserMenu />
+              <UserMenu/>
             ) : (
               <SidebarMenuButton asChild>
                 <Button
@@ -101,48 +139,56 @@ export function AppSidebar() {
                   disabled={connecting || disconnecting}
                   size="xl"
                   className="w-full">
-                  {connecting || disconnecting ? <Spinner size="sm" className="inline" /> : "Sign in"}
+                  {connecting || disconnecting ? <Spinner size="sm" className="inline"/> : "Sign In"}
                 </Button>
               </SidebarMenuButton>
             )}
           </SidebarMenuItem>
 
           {hasZeroBalance && (
-            <SidebarMenuItem className="mt-3">
-              <a
-                href={passetHub.faucetUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 border border-yellow-500/30 px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-yellow-400">
-                <ExternalLink className="h-3.5 w-3.5" />
-                Get test PAS
-              </a>
+            <SidebarMenuItem className="text-yellow-600 dark:text-yellow-500">
+              <SidebarMenuButton asChild>
+                <a
+                  href={passetHub.faucetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center gap-2">
+                  <ExternalLink className="mr-2 h-4 w-4"/>
+                  <span>Get Test Tokens</span>
+                </a>
+              </SidebarMenuButton>
             </SidebarMenuItem>
           )}
         </SidebarGroup>
 
-        <Separator className="my-2 opacity-60" />
+        <Separator className="my-2"/>
 
-        <nav aria-label="Primary" className="py-2">
-          <ul>
-            {menuItems.map((item) => (
-              <li key={item.title}>
-                <Link
-                  to={item.url}
-                  className="site-index__link"
-                  data-active={location.pathname === item.url}>
-                  <span>{item.title}</span>
-                  <item.icon className="h-4 w-4 opacity-50" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <SidebarGroup>
+          <nav aria-label="Primary">
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location.pathname === item.url}
+                    className="justify-start rounded-none border-l-2 border-transparent pl-3 hover:bg-accent/60 data-[active=true]:border-primary data-[active=true]:bg-transparent data-[active=true]:text-primary"
+                    size="lg">
+                    <Link to={item.url} className="flex w-full items-center gap-3">
+                      <item.icon className="h-5 w-5"/>
+                      <span className="truncate text-base">
+                        {item.title}
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </nav>
+        </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="site-index__footer px-4 py-5">
-        <p className="site-index__label">Built on</p>
-        <p className="mt-1 text-xs text-foreground/80">Polkadot Hub TestNet</p>
+      <SidebarFooter className="border-t border-border/60 gap-4 flex items-center">
+        <ModeToggle/>
       </SidebarFooter>
     </Sidebar>
   )

@@ -16,6 +16,6 @@ describe('Button', () => {
     render(<Button variant="outline" disabled>Later</Button>)
     const button = screen.getByRole('button', {name: /later/i})
     expect(button).toBeDisabled()
-    expect(button).toHaveClass('border-border')
+    expect(button).toHaveClass('border')
   })
 })

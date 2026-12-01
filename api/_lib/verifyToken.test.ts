@@ -17,6 +17,7 @@ describe('verification challenge tokens', () => {
   it('rejects a tampered token', () => {
     const token = createChallenge(payload, 'secret')
     expect(readChallenge(`${token}x`, 'secret')).toBeNull()
+    expect(readChallenge(`${token}.extra`, 'secret')).toBeNull()
     expect(readChallenge(token, 'other-secret')).toBeNull()
   })
 

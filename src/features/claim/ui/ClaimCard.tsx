@@ -3,6 +3,7 @@ import {useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContr
 import {donateConfig} from "@/shared/config"
 import type {Abi} from "viem"
 import {Check, Copy, ExternalLink, X} from "lucide-react"
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/shared/ui/card"
 import {Input} from "@/shared/ui/input"
 import {Button} from "@/shared/ui/button"
 import {ArtistPayoutForm} from "./ArtistPayoutForm"
@@ -15,7 +16,11 @@ import {getErrorMessage} from "@/shared/lib/utils"
 import type {ArtistData, ClaimCardProps, Step, VerifyResponse} from "@types"
 
 function parseArtistIdFromUrl(url: string): string | null {
-  const match = url.match(/artist\/([a-zA-Z0-9]+)/)
+  const trimmed = url.trim()
+  if (/^[a-zA-Z0-9]{22}$/.test(trimmed)) {
+    return trimmed
+  }
+  const match = trimmed.match(/artist\/([a-zA-Z0-9]{22})(?:[/?#]|$)/)
   return match?.[1] || null
 }
 
@@ -46,7 +51,7 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
 
   // Wagmi hooks
   const {address} = useAccount()
-  const {writeContract, isPending: isClaimPending} = useWriteContract()
+  const {writeContract, isPending: isClaimPending, error: claimWriteError} = useWriteContract()
   const {isLoading: isConfirming, isSuccess: isConfirmed, error: confirmError} = useWaitForTransactionReceipt({
     hash: txHash as `0x${string}` | undefined,
     query: {refetchInterval: (query) => query.state.status === 'pending' ? 2000 : false},
@@ -59,17 +64,26 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
       return
     }
 
+    let cancelled = false
     setError(null)
     setIsLoadingArtist(true)
     
     fetch(`/api/artist?artistUrl=${encodeURIComponent(artistUrl.trim())}`)
       .then(res => res.ok ? res.json() : Promise.reject('Failed to fetch artist'))
-      .then(setArtistData)
-      .catch(err => {
-        console.error('Error fetching artist:', err)
-        setArtistData(null)
+      .then((data) => {
+        if (!cancelled) {setArtistData(data)}
       })
-      .finally(() => setIsLoadingArtist(false))
+      .catch(err => {
+        if (!cancelled) {
+          console.error('Error fetching artist:', err)
+          setArtistData(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {setIsLoadingArtist(false)}
+      })
+
+    return () => {cancelled = true}
   }, [parsedArtistId, artistUrl])
 
   // Issue a one-time challenge bound to this artist and claimant. The server
@@ -220,7 +234,8 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
         functionName: 'claimArtist',
         args: [parsedArtistId, BigInt(authorisation.deadline), authorisation.signature],
       }, {
-        onSuccess: (hash) => setTxHash(hash)
+        onSuccess: (hash) => setTxHash(hash),
+        onError: (err) => setError(getErrorMessage(err, 'Failed to claim artist')),
       })
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to claim artist'))
@@ -230,9 +245,9 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
 
   // Refetch artist info after successful claim
   useEffect(() => {
-    if (isConfirmed) {
-      setTimeout(() => void refetch(), 500)
-    }
+    if (!isConfirmed) {return}
+    const timer = setTimeout(() => void refetch(), 500)
+    return () => clearTimeout(timer)
   }, [isConfirmed, refetch])
 
   // Build steps for UI
@@ -262,7 +277,7 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
             </button>
           )}
           {artistBalance === null ? (
-            <div className="rounded-none border border-border/70 bg-transparent p-4">
+            <div className="rounded-lg border border-border/40 bg-muted/10 p-4">
               <div className="flex items-center justify-center gap-2">
                 <Spinner size="sm"/>
                 <span className="text-sm text-muted-foreground">Loading...</span>
@@ -276,7 +291,7 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
               artistData={artistData}
               isLoadingArtist={isLoadingArtist}/>
           ) : (
-            <div className="rounded-none border border-border/70 bg-transparent p-4 text-center text-sm text-muted-foreground">
+            <div className="rounded-lg border border-border/40 bg-muted/10 p-4 text-center text-sm text-muted-foreground">
               Not found
             </div>
           )}
@@ -292,7 +307,7 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
         <div className="space-y-4">
           {!isProcessing && (
             <>
-              <div className="rounded-none border border-border/70 bg-transparent p-4 space-y-3">
+              <div className="rounded-lg border border-border/40 bg-muted/10 p-4 space-y-3">
                 <h4 className="text-sm font-semibold text-foreground">Verification Instructions</h4>
                 <ol className="space-y-2 text-sm text-muted-foreground list-decimal list-inside">
                   <li>
@@ -341,9 +356,9 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
             hash={txHash}
             isLoading={isClaimPending}
             isSuccess={isConfirmed}
-            isError={!!(confirmError?.message || error)}
+            isError={!!(claimWriteError?.message || confirmError?.message || error)}
             isProcessing={isProcessing}
-            error={confirmError?.message || error || undefined}
+            error={claimWriteError?.message || confirmError?.message || error || undefined}
             title="Claim Status"
             successMessage="Successfully claimed! You can now payout your balance."
             pendingMessage="Waiting for confirmation..."
@@ -357,10 +372,10 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
             autoHideSuccess={false}/>
         </div>
       ) : isArtistClaimed ? (
-        <div className="rounded-none border border-acid/40 bg-acid/5 p-4">
+        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4">
           <div className="flex items-center gap-2">
-            <Check className="h-5 w-5 text-acid"/>
-            <span className="text-sm font-semibold text-acid">
+            <Check className="h-5 w-5 text-emerald-500"/>
+            <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
               Successfully claimed! You can now payout your balance.
             </span>
           </div>
@@ -383,19 +398,16 @@ export function ClaimCard({contractAddress}: ClaimCardProps) {
   ]
 
   return (
-    <section aria-labelledby="claim-guide">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-4">
-        <div>
-          <p className="eyebrow text-acid">Claim guide</p>
-          <h2 id="claim-guide" className="mt-1 font-display text-4xl">
-            Three chapters to your payouts
-          </h2>
-        </div>
-        <p className="max-w-md text-sm text-muted-foreground">
-          Follow these steps to verify your identity and claim your donations.
-        </p>
-      </div>
-      <Stepper steps={steps} isProcessing={isVerifying} processingStepNumber={2}/>
-    </section>
+    <Card>
+      <CardHeader>
+        <CardTitle>Claim guide</CardTitle>
+        <CardDescription>
+          Follow these steps to verify your identity and claim your donations
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <Stepper steps={steps} isProcessing={isVerifying} processingStepNumber={2}/>
+      </CardContent>
+    </Card>
   )
 }

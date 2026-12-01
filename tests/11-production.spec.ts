@@ -89,7 +89,7 @@ test.describe('Production surface', () => {
     await page.goto('/statistics')
     await expect(page.getByTestId('statistics-dashboard')).toBeVisible()
     const dashboard = page.getByTestId('statistics-dashboard')
-    await expect(dashboard.getByText('Donated / window')).toBeVisible()
+    await expect(dashboard.getByText('Total Donated')).toBeVisible()
     await expect(dashboard.getByText('Network', {exact: true})).toBeVisible()
   })
 

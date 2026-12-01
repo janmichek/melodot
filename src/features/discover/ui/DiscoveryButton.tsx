@@ -1,3 +1,4 @@
+import {clsx} from "clsx"
 import {Button} from "@/shared/ui/button"
 import type {AudioControlsProps} from "@types"
 import {Logo} from "@/shared/ui/logo"
@@ -35,8 +36,11 @@ export default function DiscoveryButton({
               <div className="audio-player-recording-pulse-3"></div>
             </>
           )}
-          <div className="audio-player-button-inner">
-            <span className="audio-player-grooves" aria-hidden="true" />
+          <div className={clsx(
+            "audio-player-button-inner",
+            isProcessing ? "audio-player-recording-bg" : "audio-player-start-bg"
+          )}>
+            {/* Show spinner while recording or recognizing; keep button actionable to stop */}
             <Logo className="audio-player-icon" animated={isProcessing} />
           </div>
         </Button>

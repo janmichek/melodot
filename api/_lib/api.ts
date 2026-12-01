@@ -157,12 +157,19 @@ export async function fetchTrackFromUri(spotifyUri: string, accessToken: string)
   }
 }
 
+const UPSTREAM_FETCH_TIMEOUT_MS = 20_000
+
 /**
  * Fetches and parses JSON response with error handling
  */
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_FETCH_TIMEOUT_MS)
   try {
-    const response = await fetch(url, options)
+    const response = await fetch(url, {
+      ...options,
+      signal: options?.signal ?? controller.signal,
+    })
     if (!response.ok) {
       // Log the upstream body for debugging, but never forward it to the
       // browser: provider errors can contain account and quota details.
@@ -178,6 +185,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
       throw error
     }
     throw new Error(`Fetch failed: ${error instanceof Error ? error.message : String(error)}`)
+  } finally {
+    clearTimeout(timer)
   }
 }
 

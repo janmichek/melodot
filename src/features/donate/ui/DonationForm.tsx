@@ -113,8 +113,8 @@ export function DonationForm({artists, onSuccess, onDiscoverAgain}: DonationForm
 
       // Check user balance before attempting donations
       const selectedCount = selectedArtists.size
-      const totalDonationAmount = selectedAmount * selectedCount
-      const requiredWei = parseEther(String(totalDonationAmount))
+      const perArtistWei = parseEther(String(selectedAmount))
+      const requiredWei = perArtistWei * BigInt(selectedCount)
       const currentBalance = refreshedBalance?.data?.value ?? balanceData?.value ?? 0n
       if (currentBalance < requiredWei) {
         window.alert("Insufficient funds for this donation amount.")
@@ -142,13 +142,16 @@ export function DonationForm({artists, onSuccess, onDiscoverAgain}: DonationForm
             abi: donateConfig.abi as Abi,
             functionName: "donateToArtist",
             args: [String(artistId)],
-            value: parseEther(String(selectedAmount)),
+            value: perArtistWei,
           })
           
-          // Wait for transaction to be confirmed
-          await publicClient.waitForTransactionReceipt({
+          // Wait for transaction to be confirmed and verify it did not revert on-chain
+          const receipt = await publicClient.waitForTransactionReceipt({
             hash,
           })
+          if (receipt.status === "reverted") {
+            throw new Error(`Donation transaction ${hash} reverted on-chain`)
+          }
           
           // Only add transaction to list after it's confirmed (successful)
           const tx: DonationTx = {

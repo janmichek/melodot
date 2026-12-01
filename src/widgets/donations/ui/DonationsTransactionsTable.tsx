@@ -28,7 +28,7 @@ export function DonationsTransactionsTable({
   const {artistNames, isLoading: isLoadingNames} = useArtistNames(artistIds)
 
   return (
-    <div className="border border-border/70 bg-transparent p-0">
+    <div className="rounded-lg border border-border/40 bg-muted/10 p-4">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>

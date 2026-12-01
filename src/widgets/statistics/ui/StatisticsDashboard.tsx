@@ -6,18 +6,22 @@ import {useWeb3AuthContext} from "@/entities/contract"
 import {fetchDonationMadeLogs} from "@/entities/donation"
 import {proxyPublicClient} from "@/shared/lib/rpcClient"
 import {isConfiguredAddress} from "@/shared/lib/constants"
+import {BalanceLabel} from "@/shared/ui/balance-label"
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/shared/ui/card"
 import {
-  CURRENCY_SYMBOL,
   donateConfig,
   formatAddress,
-  formatPasBalance,
   passetHub,
 } from "@/shared/config"
+
+const statCardClass = "h-full border-0 bg-neutral-100 dark:bg-neutral-800/60"
+const statTitleClass =
+  "text-xs font-semibold uppercase tracking-wide text-muted-foreground"
 
 export function StatisticsDashboard() {
   const {contractAddress} = useWeb3AuthContext()
 
-  const {data: totalBalance} = useReadContract({
+  const {data: totalBalance, isLoading: isLoadingTotalBalance} = useReadContract({
     address: contractAddress as `0x${string}`,
     abi: donateConfig.abi as Abi,
     functionName: "totalBalance",
@@ -72,100 +76,177 @@ export function StatisticsDashboard() {
   const feeBps = feeTuple?.[1] !== undefined ? Number(feeTuple[1]) : undefined
   const feePercent = feeBps !== undefined ? (feeBps / 100).toLocaleString(undefined, {maximumFractionDigits: 2}) : "—"
 
-  const cells = [
+  const explorerUrl = passetHub.blockExplorers.default.url
+
+  const stats = [
     {
-      label: "Donated / window",
-      value: `${formatPasBalance(donationTotals.donated)} ${CURRENCY_SYMBOL}`,
-      note: "Sum of DonationMade events in the last 100,000 blocks.",
+      key: "total-donated",
+      title: "Total Donated",
+      description: "Donation volume in the recent scan window.",
+      node: (
+        <BalanceLabel
+          balance={donationTotals.donated}
+          showSymbol
+          isLoading={isLoadingLogs}
+          size="large"
+          className="bg-transparent p-0"/>
+      ),
     },
     {
-      label: "Contract balance",
-      value: `${formatPasBalance((totalBalance as bigint) ?? 0n)} ${CURRENCY_SYMBOL}`,
-      note: "Funds still held by the contract, including unsettled fees.",
+      key: "contract-balance",
+      title: "Contract Balance",
+      description: "Funds held by the contract, including unsettled fees.",
+      node: (
+        <BalanceLabel
+          balance={(totalBalance as bigint) ?? 0n}
+          showSymbol
+          isLoading={isLoadingTotalBalance}
+          size="large"
+          className="bg-transparent p-0"/>
+      ),
     },
     {
-      label: "Artists",
-      value: isLoadingArtistsCount ? "—" : String(Number((artistsCount as bigint) ?? 0n)),
-      note: "Unique artist IDs that have received at least one donation.",
+      key: "artists-count",
+      title: "Artists",
+      description: "Unique artists with at least one donation.",
+      node: (
+        <p className="text-2xl font-semibold text-foreground">
+          {isLoadingArtistsCount ? "—" : Number((artistsCount as bigint) ?? 0n)}
+        </p>
+      ),
     },
     {
-      label: "Donations",
-      value: isLoadingLogs ? "—" : String(donationCount),
-      note: "Transaction count in the recent window.",
+      key: "total-donations",
+      title: "Total Donations",
+      description: "Donation transactions in the recent scan window.",
+      node: (
+        <p className="text-2xl font-semibold text-foreground">
+          {isLoadingLogs ? "—" : donationCount}
+        </p>
+      ),
     },
     {
-      label: "Donors",
-      value: isLoadingLogs ? "—" : String(uniqueDonors),
-      note: "Unique wallets that donated in the recent window.",
+      key: "donors",
+      title: "Donors",
+      description: "Unique wallets that donated in the window.",
+      node: (
+        <p className="text-2xl font-semibold text-foreground">
+          {isLoadingLogs ? "—" : uniqueDonors}
+        </p>
+      ),
     },
     {
-      label: "Avg donation",
-      value: `${formatPasBalance(averageDonation)} ${CURRENCY_SYMBOL}`,
-      note: "Average donation in the recent window.",
+      key: "avg-donation",
+      title: "Avg Donation",
+      description: "Average amount per donation in the window.",
+      node: (
+        <BalanceLabel
+          balance={averageDonation}
+          showSymbol
+          isLoading={isLoadingLogs}
+          size="large"
+          className="bg-transparent p-0"/>
+      ),
     },
     {
-      label: "Platform fees",
-      value: `${formatPasBalance(donationTotals.platformFees)} ${CURRENCY_SYMBOL}`,
-      note: `Accrued at ${isLoadingFeeInfo ? "—" : `${feePercent}%`} in the recent window.`,
+      key: "platform-fees",
+      title: "Platform Fee Collected",
+      description: `Fees accrued at ${isLoadingFeeInfo ? "—" : `${feePercent}%`} in the window.`,
+      node: (
+        <BalanceLabel
+          balance={donationTotals.platformFees}
+          showSymbol
+          isLoading={isLoadingLogs}
+          size="large"
+          className="bg-transparent p-0"/>
+      ),
     },
     {
-      label: "Fee recipient",
-      value: feeRecipient ? formatAddress(feeRecipient, 6, 4) : "—",
-      note: "Configured owner address.",
-      href: feeRecipient
-        ? `${passetHub.blockExplorers.default.url}/address/${feeRecipient}`
-        : undefined,
-      mono: true,
+      key: "owner-address",
+      title: "Owner",
+      description: "Creator and platform fee recipient.",
+      node: isLoadingFeeInfo || !feeRecipient ? (
+        <span className="text-muted-foreground">—</span>
+      ) : (
+        <a
+          href={`${explorerUrl}/address/${feeRecipient}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block truncate rounded-md bg-muted/30 px-3 py-2 font-mono text-sm text-primary hover:underline">
+          {formatAddress(feeRecipient, 10, 8)}
+        </a>
+      ),
     },
     {
-      label: "Contract",
-      value: contractAddress ? formatAddress(contractAddress, 6, 4) : "—",
-      note: "Donate.sol on Polkadot Hub TestNet.",
-      href: contractAddress
-        ? `${passetHub.blockExplorers.default.url}/address/${contractAddress}`
-        : undefined,
-      mono: true,
+      key: "contract-address",
+      title: "Contract Address",
+      description: "Address of the deployed Donate contract.",
+      node: contractAddress ? (
+        <a
+          href={`${explorerUrl}/address/${contractAddress}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block truncate rounded-md bg-muted/30 px-3 py-2 font-mono text-sm text-primary hover:underline">
+          {formatAddress(contractAddress, 10, 8)}
+        </a>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
     },
     {
-      label: "Network",
-      value: "420420417",
-      note: `${passetHub.name} · PAS · testnet`,
+      key: "network",
+      title: "Network",
+      description: `${passetHub.name} · PAS · testnet`,
+      node: (
+        <p className="text-lg font-semibold text-foreground">
+          420420417
+        </p>
+      ),
     },
     {
-      label: "Scan window",
-      value: "100k",
-      note: "Rolling block window for event totals.",
+      key: "scan-window",
+      title: "Scan Window",
+      description: "Rolling block window for event totals.",
+      node: (
+        <p className="text-lg font-semibold text-foreground">
+          100,000 blocks
+        </p>
+      ),
     },
     {
-      label: "Explorer",
-      value: "Blockscout",
-      note: "Verify transactions and contract state.",
-      href: passetHub.blockExplorers.default.url,
+      key: "explorer",
+      title: "Explorer",
+      description: "Verify transactions and contract state.",
+      node: (
+        <a
+          href={explorerUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-primary hover:underline">
+          Blockscout
+        </a>
+      ),
     },
   ]
 
   return (
-    <div className="stat-ledger" data-testid="statistics-dashboard">
-      {cells.map((cell) => (
-        <div className="stat-cell" key={cell.label}>
-          <p className="stat-cell__label">{cell.label}</p>
-          <div>
-            {cell.href ? (
-              <a
-                href={cell.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`stat-cell__value block hover:text-acid ${cell.mono ? "stat-cell__value--mono" : ""}`}>
-                {cell.value}
-              </a>
-            ) : (
-              <p className={`stat-cell__value ${cell.mono ? "stat-cell__value--mono" : ""}`}>
-                {cell.value}
-              </p>
-            )}
-            <p className="stat-cell__note mt-2">{cell.note}</p>
-          </div>
-        </div>
+    <div
+      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      data-testid="statistics-dashboard">
+      {stats.map((stat) => (
+        <Card key={stat.key} className={statCardClass}>
+          <CardHeader className="pb-2">
+            <CardTitle className={statTitleClass}>
+              {stat.title}
+            </CardTitle>
+            <CardDescription>
+              {stat.description}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {stat.node}
+          </CardContent>
+        </Card>
       ))}
     </div>
   )

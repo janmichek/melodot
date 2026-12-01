@@ -22,10 +22,10 @@ export function CheckButton({
         className="sr-only peer"/>
       <span
         className={`
-          inline-flex min-h-10 items-center justify-center rounded-[2px] border px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-all
+          inline-flex items-center justify-center rounded-md border px-4 py-2 text-sm font-medium transition-colors
           ${checked
-            ? "border-acid bg-acid text-ink shadow-[3px_3px_0_0_rgba(215,255,95,0.16)]"
-            : "border-border bg-transparent text-muted-foreground hover:-translate-y-0.5 hover:border-foreground/40 hover:text-foreground"
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border bg-background hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50"
           }
         `}>
         {children}

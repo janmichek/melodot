@@ -85,7 +85,7 @@ export function UserMenu() {
           )}
           {isCopied ? "Copied" : "Copy Address"}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => window.open(passetHub.faucetUrl, '_blank')}>
+        <DropdownMenuItem onClick={() => window.open(passetHub.faucetUrl, '_blank', 'noopener,noreferrer')}>
           <ExternalLink className="mr-2 h-4 w-4"/>
           Faucet
         </DropdownMenuItem>

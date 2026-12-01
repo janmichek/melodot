@@ -1,4 +1,4 @@
-import {useCallback, useRef, useState} from "react"
+import {useCallback, useEffect, useRef, useState} from "react"
 import type {AudioRecorderState} from "@types"
 
 export const useAudioRecorder = () => {
@@ -11,9 +11,23 @@ export const useAudioRecorder = () => {
   })
   const audioChunksRef = useRef<Blob[]>([])
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+
+  useEffect(() => {
+    return () => {
+      const recorder = mediaRecorderRef.current
+      if (recorder && recorder.state === 'recording') {
+        recorder.stop()
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
+    }
+  }, [])
 
   const enablePermission = useCallback(async () => {
     try {
+      // Stop any previously held stream before requesting a new one
+      streamRef.current?.getTracks().forEach((track) => track.stop())
       // Request with minimal, broadly-supported constraints for Chrome
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -22,6 +36,7 @@ export const useAudioRecorder = () => {
         },
         video: false,
       })
+      streamRef.current = stream
 
       // Pick a supported MIME type (Chrome prefers webm/opus; Firefox supports ogg/opus)
       const preferredMimeTypes = [

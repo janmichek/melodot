@@ -1,66 +1,107 @@
 import {Check, Lock} from "lucide-react"
 import {Spinner} from "@/shared/ui/spinner"
-import type {StepperProps, StepStatus} from "@types"
-
-function StatusMark({status, number, processing}: {status: StepStatus; number: number; processing: boolean}) {
-  if (processing) {return <Spinner size="sm" className="text-acid" />}
-  if (status === "completed") {
-    return (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-acid text-ink">
-        <Check className="h-3.5 w-3.5" />
-      </span>
-    )
-  }
-  if (status === "disabled") {
-    return (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border text-muted-foreground">
-        <Lock className="h-3 w-3" />
-      </span>
-    )
-  }
-  return (
-    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-      {status === "active" ? "In progress" : `Step ${number}`}
-    </span>
-  )
-}
+import type {Step, StepperProps, StepStatus} from "@types"
 
 export function Stepper({steps, isProcessing, processingStepNumber}: StepperProps) {
-  return (
-    <div className="chapter-list">
-      {steps.map((step) => {
-        const isStepProcessing = isProcessing && step.number === processingStepNumber
-        const showContent =
-          step.status === "active" ||
-          (step.status === "completed" && step.content) ||
-          (step.status === "disabled" && step.content)
+  const getStepIcon = (step: Step, status: StepStatus, isStepProcessing?: boolean) => {
+    if (isStepProcessing) {
+      return <Spinner size="md" className="text-primary"/>
+    }
 
+    switch (status) {
+      case "completed":
         return (
-          <section
-            key={step.number}
-            className="chapter"
-            data-status={step.status}
-            aria-current={step.status === "active" ? "step" : undefined}>
-            <div className="chapter__number" aria-hidden="true">
-              {String(step.number).padStart(2, "0")}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="chapter__title">{step.title}</h2>
-                <StatusMark
-                  status={step.status}
-                  number={step.number}
-                  processing={Boolean(isStepProcessing)}/>
-              </div>
-              <p className="chapter__description mt-2">{step.description}</p>
-
-              {showContent && step.content && (
-                <div className="mt-5 border-t border-border/70 pt-5">{step.content}</div>
-              )}
-            </div>
-          </section>
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white">
+            <Check className="h-5 w-5"/>
+          </div>
         )
-      })}
+      case "active":
+        return (
+          <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-primary bg-primary/10 text-primary">
+            <span className="text-sm font-semibold text-primary">
+              {step.number}
+            </span>
+          </div>
+        )
+      case "disabled":
+        return (
+          <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-muted-foreground/30 bg-muted/30 text-muted-foreground">
+            <Lock className="h-4 w-4"/>
+          </div>
+        )
+      case "pending":
+        return (
+          <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-muted-foreground/30 bg-background text-muted-foreground">
+            <span className="text-sm font-semibold">{step.number}</span>
+          </div>
+        )
+      default:
+        return null
+    }
+  }
+
+  const getStepClasses = (status: StepStatus) => {
+    const base = "relative"
+    switch (status) {
+      case "completed":
+      case "active":
+        return `${base} opacity-100`
+      case "disabled":
+      case "pending":
+        return `${base} opacity-60`
+      default:
+        return base
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-6">
+        {steps.map((step, index) => {
+          const isStepProcessing = isProcessing && step.number === processingStepNumber
+          const showContent =
+            step.status === "active" ||
+            (step.status === "completed" && step.content) ||
+            (step.status === "disabled" && step.content)
+
+          return (
+            <div key={step.number} className={getStepClasses(step.status)}>
+              <div className="flex gap-4">
+                {/* Step Icon */}
+                <div className="flex flex-col items-center">
+                  {getStepIcon(step, step.status, isStepProcessing)}
+                  {index < steps.length - 1 && (
+                    <div
+                      className={`mt-2 h-12 w-0.5 ${
+                        step.status === "completed"
+                          ? "bg-emerald-500"
+                          : "bg-muted-foreground/20"
+                      }`}/>
+                  )}
+                </div>
+
+                {/* Step Content */}
+                <div className="flex-1 space-y-3 pb-6">
+                  <div>
+                    <h4 className="text-base font-semibold text-foreground">
+                      {step.title}
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      {step.description}
+                    </p>
+                  </div>
+
+                  {showContent && step.content && (
+                    <div className="rounded-lg border border-border/50 bg-muted/5 p-4">
+                      {step.content}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

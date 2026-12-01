@@ -26,7 +26,7 @@ export function Donations() {
         </div>
       ) : (
         <section
-          className="flex flex-col gap-4 border border-border/70 bg-transparent p-0 text-sm text-muted-foreground"
+          className="flex flex-col gap-4 rounded-xl border border-border bg-muted/5 p-4 text-sm text-muted-foreground"
           data-testid="donations-list">
           <DonationsTabs donations={donations} error={error} />
         </section>
@@ -34,6 +34,3 @@ export function Donations() {
     </section>
   )
 }
-
-
-

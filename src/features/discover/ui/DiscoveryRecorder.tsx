@@ -221,7 +221,7 @@ export default function DiscoveryRecorder({onDiscoveryComplete}: AudioRecorderPr
             isDiscovering={isDiscovering}
             onStart={record}
             onStop={stop}/>
-          <p className="min-h-5 text-center text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          <p className="min-h-5 text-center text-sm text-muted-foreground">
             {isDiscovering
               ? "Identifying the track…"
               : isRecording

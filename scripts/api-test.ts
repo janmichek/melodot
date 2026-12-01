@@ -878,6 +878,9 @@ async function main() {
     await runVerifyTests()
     console.log("")
     printSummary(startTime)
+    if (testResults.some(r => !r.passed)) {
+      process.exit(1)
+    }
   } catch (error) {
     log.fail("Test suite failed")
     console.error(error)

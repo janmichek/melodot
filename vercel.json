@@ -36,10 +36,6 @@
       "destination": "/api/endpoints/track"
     },
     {
-      "source": "/api/bio",
-      "destination": "/api/endpoints/bio"
-    },
-    {
       "source": "/api/artist",
       "destination": "/api/endpoints/artist"
     },
